@@ -144,6 +144,8 @@ footer{padding-block:28px;border-top:1px solid var(--line);display:flex;justify-
 /* lightbox */
 .lb{position:fixed;inset:0;z-index:50;background:rgba(6,9,10,.92);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));opacity:0;transition:opacity .25s}
 .lb.open{opacity:1}
+/* in-app browsers on phones can render video black behind a blurred layer */
+@media (hover:none){.lb{backdrop-filter:none;background:#06090a}}
 .lb-inner{display:flex;gap:28px;align-items:center;max-height:100%;max-width:980px;width:100%;justify-content:center}
 .lb video{max-height:86vh;max-width:min(100%,48vh);aspect-ratio:9/16;border-radius:16px;background:#000;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 .lb-info{max-width:320px;display:flex;flex-direction:column;gap:10px}
@@ -202,7 +204,9 @@ footer{padding-block:28px;border-top:1px solid var(--line);display:flex;justify-
   .svc:last-child{border-bottom:0}
   .top nav{display:none}
   .lb-inner{flex-direction:column;gap:14px}
-  .lb video{max-height:70vh}
+  .lb video{max-height:52vh;max-height:52svh}
+  .lb-info h3{font-size:24px}
+  .lb-info p{font-size:14px}
   .lb-info{max-width:100%;text-align:center;align-items:center}
   section{padding-block:56px}
 }
@@ -322,12 +326,13 @@ footer{padding-block:28px;border-top:1px solid var(--line);display:flex;justify-
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
   <button class="lb-close" id="lbClose" type="button" aria-label="Close">✕</button>
   <div class="lb-inner">
-    <video id="lbVideo" controls playsinline></video>
+    <video id="lbVideo" controls playsinline webkit-playsinline preload="auto"></video>
     <div class="lb-info">
       <span class="mono" id="lbCat"></span>
       <h3 id="lbTitle"></h3>
       <p id="lbDesc"></p>
       <div class="lb-nav"><button class="btn" id="lbPrev" type="button">← Prev</button><button class="btn" id="lbNext" type="button">Next →</button></div>
+      <a class="btn" id="lbDirect" href="#">Video not playing? Open it directly</a>
     </div>
   </div>
 </div>
@@ -378,8 +383,11 @@ CATS.forEach(cat=>{
     const v=el.querySelector("video");
     const start=()=>{if(!v.src)v.src=v.dataset.src;v.currentTime=0;v.play().then(()=>el.classList.add("playing")).catch(()=>{})};
     const stop=()=>{el.classList.remove("playing");v.pause()};
-    el.addEventListener("mouseenter",start);el.addEventListener("mouseleave",stop);
-    el.addEventListener("focus",start);el.addEventListener("blur",stop);
+    // hover previews only with a real mouse: on phones they compete with the tap that opens the player
+    if(matchMedia("(hover:hover) and (pointer:fine)").matches){
+      el.addEventListener("mouseenter",start);el.addEventListener("mouseleave",stop);
+      el.addEventListener("focus",start);el.addEventListener("blur",stop);
+    }
     el.addEventListener("click",()=>{stop();openLB(c.i)});
     g.appendChild(el);
   });
@@ -401,9 +409,12 @@ heroSet(0,false);
 const lb=document.getElementById("lb"),lbV=document.getElementById("lbVideo");let cur=0,lastFocus=null;
 function visible(){const k=CLIPS[cur].cat;return CLIPS.map((c,i)=>i).filter(i=>CLIPS[i].cat===k)}
 function show(i){cur=i;const c=CLIPS[i];lbV.src=`media/${c.id}.mp4`;lbV.poster=`media/${c.id}.jpg`;
+  document.getElementById("lbDirect").href=`media/${c.id}.mp4`;
   const lc=document.getElementById("lbCat");lc.textContent=`${catOf(c.cat).name} · ${tc(c.s)}`;lc.style.color=catOf(c.cat).c;document.getElementById("lbTitle").textContent=c.t;
-  document.getElementById("lbDesc").textContent=c.d;lbV.play().catch(()=>{})}
-function openLB(i){lastFocus=document.activeElement;lb.hidden=false;requestAnimationFrame(()=>lb.classList.add("open"));show(i);document.getElementById("lbClose").focus()}
+  document.getElementById("lbDesc").textContent=c.d;
+  // if the browser refuses playback with sound, start muted instead of staying on a still frame
+  lbV.muted=false;lbV.play().catch(e=>{if(e.name==="NotAllowedError"){lbV.muted=true;lbV.play().catch(()=>{})}})}
+function openLB(i){lastFocus=document.activeElement;reel.pause();lb.hidden=false;requestAnimationFrame(()=>lb.classList.add("open"));show(i);document.getElementById("lbClose").focus()}
 function closeLB(){lb.classList.remove("open");lbV.pause();reel.play().catch(()=>{});setTimeout(()=>{lb.hidden=true;lbV.removeAttribute("src");lbV.load()},250);lastFocus&&lastFocus.focus()}
 function step(d){const v=visible();const p=v.indexOf(cur);show(v[(p+d+v.length)%v.length])}
 document.getElementById("lbClose").onclick=closeLB;
