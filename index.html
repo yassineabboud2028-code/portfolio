@@ -85,6 +85,9 @@ h1 em{font-style:normal;color:var(--sun)}
 #reelcap{text-align:center;max-width:360px;margin:0}
 .unmute{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(13,19,21,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:8px 14px;border-radius:999px;cursor:pointer}
 
+#reelToggle{left:calc(50% - 66px);white-space:nowrap}
+#reelSound{left:calc(50% + 66px);white-space:nowrap}
+
 /* sections */
 section{padding-block:72px;border-top:1px solid var(--line)}
 .sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:32px}
@@ -248,6 +251,7 @@ footer{padding-block:28px;border-top:1px solid var(--line);display:flex;justify-
     <div class="monitor in d2" id="monitor" role="button" tabindex="0" aria-label="Real estate showreel. Click to watch with sound">
       <video id="reel" src="media/v13.mp4" poster="media/v13.jpg" autoplay muted playsinline preload="auto"></video>
       <button type="button" class="unmute" id="reelToggle">❚❚ Pause</button>
+      <button type="button" class="unmute" id="reelSound">🔊 Sound on</button>
     </div>
     <div class="reelnav" id="reelnav" aria-label="Real estate showreel clips"></div>
     <p class="mono" id="reelcap"></p>
@@ -401,7 +405,8 @@ CATS.forEach(cat=>{
 /* hero: real estate clips play in turn */
 const HERO=["v13","v11","v15","v16"],reel=document.getElementById("reel"),reelnav=document.getElementById("reelnav"),reelcap=document.getElementById("reelcap");let hi=0;
 function heroSet(n,play=true){hi=n;const c=CLIPS.find(x=>x.id===HERO[n]);reel.src=`media/${c.id}.mp4`;reel.poster=`media/${c.id}.jpg`;
-  reelcap.textContent=`${c.t}${c.v?" · "+c.v:""}`;[...reelnav.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===n));if(play)reel.play().catch(()=>{})}
+  reelcap.textContent=`${c.t}${c.v?" · "+c.v:""}`;[...reelnav.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===n));if(play)playReel()}
+function playReel(){reel.play().catch(e=>{if(e.name==="NotAllowedError"&&!reel.muted){reel.muted=true;reel.play().catch(()=>{})}})}
 HERO.forEach((id,n)=>{const c=CLIPS.find(x=>x.id===id);const b=document.createElement("button");b.type="button";b.className="chip";b.textContent={v13:"Chalet",v11:"Oasis Villa",v15:"Sun Lounge",v16:"55 Café"}[id];b.onclick=()=>{heroStopped=false;heroSet(n)};reelnav.appendChild(b)});
 reel.addEventListener("ended",()=>heroSet((hi+1)%HERO.length));
 const openHero=()=>{reel.pause();openLB(CLIPS.findIndex(x=>x.id===HERO[hi]))};
@@ -411,10 +416,16 @@ heroSet(0,false);
 
 /* hero pause / play button */
 let heroStopped=false;const toggle=document.getElementById("reelToggle");
-toggle.addEventListener("click",e=>{e.stopPropagation();heroStopped=!reel.paused;if(heroStopped)reel.pause();else reel.play().catch(()=>{})});
+toggle.addEventListener("click",e=>{e.stopPropagation();heroStopped=!reel.paused;if(heroStopped)reel.pause();else playReel()});
 toggle.addEventListener("keydown",e=>e.stopPropagation());
 reel.addEventListener("play",()=>toggle.textContent="❚❚ Pause");
 reel.addEventListener("pause",()=>toggle.textContent="▶ Play");
+
+/* hero sound button: autoplay must start muted, sound needs a tap */
+const sound=document.getElementById("reelSound");
+sound.addEventListener("click",e=>{e.stopPropagation();reel.muted=!reel.muted;if(!reel.muted){heroStopped=false;playReel()}});
+sound.addEventListener("keydown",e=>e.stopPropagation());
+reel.addEventListener("volumechange",()=>sound.textContent=reel.muted?"🔊 Sound on":"🔇 Mute");
 
 /* lightbox */
 const lb=document.getElementById("lb"),lbV=document.getElementById("lbVideo");let cur=0,lastFocus=null;
@@ -426,7 +437,7 @@ function show(i){cur=i;const c=CLIPS[i];lbV.src=`media/${c.id}.mp4`;lbV.poster=`
   // if the browser refuses playback with sound, start muted instead of staying on a still frame
   lbV.muted=false;lbV.play().catch(e=>{if(e.name==="NotAllowedError"){lbV.muted=true;lbV.play().catch(()=>{})}})}
 function openLB(i){lastFocus=document.activeElement;reel.pause();lb.hidden=false;requestAnimationFrame(()=>lb.classList.add("open"));show(i);document.getElementById("lbClose").focus()}
-function closeLB(){lb.classList.remove("open");lbV.pause();if(!heroStopped)reel.play().catch(()=>{});setTimeout(()=>{lb.hidden=true;lbV.removeAttribute("src");lbV.load()},250);lastFocus&&lastFocus.focus()}
+function closeLB(){lb.classList.remove("open");lbV.pause();if(!heroStopped)playReel();setTimeout(()=>{lb.hidden=true;lbV.removeAttribute("src");lbV.load()},250);lastFocus&&lastFocus.focus()}
 function step(d){const v=visible();const p=v.indexOf(cur);show(v[(p+d+v.length)%v.length])}
 document.getElementById("lbClose").onclick=closeLB;
 document.getElementById("lbPrev").onclick=()=>step(-1);
