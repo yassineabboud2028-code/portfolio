@@ -64,6 +64,9 @@ h1 em{font-style:normal;color:var(--sun)}
 .specs div{display:flex;flex-direction:column;gap:4px}
 .specs strong{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em}
 
+/* without this, .lb{display:flex} overrides the hidden attribute and an invisible layer blocks the whole page */
+[hidden]{display:none!important}
+
 /* monitor */
 .monitor{position:relative;justify-self:center;width:min(100%,360px);aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 40px 80px -30px rgba(240,162,90,.28),0 0 0 1px var(--line)}
 .monitor video{width:100%;height:100%;object-fit:cover;display:block}
@@ -244,6 +247,7 @@ footer{padding-block:28px;border-top:1px solid var(--line);display:flex;justify-
     <div class="reelcol">
     <div class="monitor in d2" id="monitor" role="button" tabindex="0" aria-label="Real estate showreel. Click to watch with sound">
       <video id="reel" src="media/v13.mp4" poster="media/v13.jpg" autoplay muted playsinline preload="auto"></video>
+      <button type="button" class="unmute" id="reelToggle">❚❚ Pause</button>
     </div>
     <div class="reelnav" id="reelnav" aria-label="Real estate showreel clips"></div>
     <p class="mono" id="reelcap"></p>
@@ -398,12 +402,19 @@ CATS.forEach(cat=>{
 const HERO=["v13","v11","v15","v16"],reel=document.getElementById("reel"),reelnav=document.getElementById("reelnav"),reelcap=document.getElementById("reelcap");let hi=0;
 function heroSet(n,play=true){hi=n;const c=CLIPS.find(x=>x.id===HERO[n]);reel.src=`media/${c.id}.mp4`;reel.poster=`media/${c.id}.jpg`;
   reelcap.textContent=`${c.t}${c.v?" · "+c.v:""}`;[...reelnav.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===n));if(play)reel.play().catch(()=>{})}
-HERO.forEach((id,n)=>{const c=CLIPS.find(x=>x.id===id);const b=document.createElement("button");b.type="button";b.className="chip";b.textContent={v13:"Chalet",v11:"Oasis Villa",v15:"Sun Lounge",v16:"55 Café"}[id];b.onclick=()=>heroSet(n);reelnav.appendChild(b)});
+HERO.forEach((id,n)=>{const c=CLIPS.find(x=>x.id===id);const b=document.createElement("button");b.type="button";b.className="chip";b.textContent={v13:"Chalet",v11:"Oasis Villa",v15:"Sun Lounge",v16:"55 Café"}[id];b.onclick=()=>{heroStopped=false;heroSet(n)};reelnav.appendChild(b)});
 reel.addEventListener("ended",()=>heroSet((hi+1)%HERO.length));
 const openHero=()=>{reel.pause();openLB(CLIPS.findIndex(x=>x.id===HERO[hi]))};
 document.getElementById("monitor").addEventListener("click",openHero);
 document.getElementById("monitor").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHero()}});
 heroSet(0,false);
+
+/* hero pause / play button */
+let heroStopped=false;const toggle=document.getElementById("reelToggle");
+toggle.addEventListener("click",e=>{e.stopPropagation();heroStopped=!reel.paused;if(heroStopped)reel.pause();else reel.play().catch(()=>{})});
+toggle.addEventListener("keydown",e=>e.stopPropagation());
+reel.addEventListener("play",()=>toggle.textContent="❚❚ Pause");
+reel.addEventListener("pause",()=>toggle.textContent="▶ Play");
 
 /* lightbox */
 const lb=document.getElementById("lb"),lbV=document.getElementById("lbVideo");let cur=0,lastFocus=null;
@@ -415,7 +426,7 @@ function show(i){cur=i;const c=CLIPS[i];lbV.src=`media/${c.id}.mp4`;lbV.poster=`
   // if the browser refuses playback with sound, start muted instead of staying on a still frame
   lbV.muted=false;lbV.play().catch(e=>{if(e.name==="NotAllowedError"){lbV.muted=true;lbV.play().catch(()=>{})}})}
 function openLB(i){lastFocus=document.activeElement;reel.pause();lb.hidden=false;requestAnimationFrame(()=>lb.classList.add("open"));show(i);document.getElementById("lbClose").focus()}
-function closeLB(){lb.classList.remove("open");lbV.pause();reel.play().catch(()=>{});setTimeout(()=>{lb.hidden=true;lbV.removeAttribute("src");lbV.load()},250);lastFocus&&lastFocus.focus()}
+function closeLB(){lb.classList.remove("open");lbV.pause();if(!heroStopped)reel.play().catch(()=>{});setTimeout(()=>{lb.hidden=true;lbV.removeAttribute("src");lbV.load()},250);lastFocus&&lastFocus.focus()}
 function step(d){const v=visible();const p=v.indexOf(cur);show(v[(p+d+v.length)%v.length])}
 document.getElementById("lbClose").onclick=closeLB;
 document.getElementById("lbPrev").onclick=()=>step(-1);
