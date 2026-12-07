@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Takween Aldar · Reel Edit by Yassine Abboud</title>
+<style>
+  :root { --gold: #E2C48A; --ivory: #FBF6EC; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 110%, #4a3620 0%, #1c150e 40%, #0c0a08 80%) fixed;
+    color: var(--ivory);
+    font-family: "Avenir Next", "Avenir", "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    padding: 40px 18px 60px;
+  }
+  header { text-align: center; margin-bottom: 34px; }
+  .kicker { font-size: 13px; letter-spacing: 6px; text-transform: uppercase; opacity: .65; }
+  h1 {
+    font-family: "Didot", "Bodoni 72", Georgia, serif; font-style: italic; font-weight: 400;
+    font-size: clamp(38px, 8vw, 60px); line-height: 1.1; margin-top: 8px;
+    background: linear-gradient(180deg, #FFF3D6, #F1D79E 40%, #C9A25E 70%, #F4DFAE);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin-top: 12px; font-size: 15px; opacity: .8; }
+  .grid { display: flex; flex-wrap: wrap; gap: 34px; justify-content: center; }
+  figure { width: min(380px, 100%); }
+  figcaption { text-align: center; font-size: 13px; letter-spacing: 5px; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; font-weight: 600; }
+  video {
+    width: 100%; aspect-ratio: 9 / 16; border-radius: 22px; background: #000; display: block;
+    border: 1.5px solid rgba(226,196,138,.75);
+    box-shadow: 0 0 30px rgba(226,196,138,.25), 0 24px 60px rgba(0,0,0,.6);
+  }
+  .note { text-align: center; margin-top: 12px; font-size: 13px; opacity: .65; }
+  footer { text-align: center; margin-top: 46px; font-size: 13px; letter-spacing: 3px; opacity: .7; line-height: 2; }
+  footer b { font-family: "Didot", Georgia, serif; font-style: italic; letter-spacing: 0; font-size: 20px; color: var(--gold); font-weight: 400; }
+  footer a { color: var(--gold); text-decoration: none; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="kicker">Takween Aldar · Spec Reel Edit</div>
+    <h1>Before &amp; After</h1>
+    <p class="sub">Luxury motion graphics, synced icons and sound design, added to your own reel.</p>
+  </header>
+
+  <div class="grid">
+    <figure>
+      <figcaption>Before &amp; After</figcaption>
+      <video src="before-after.mp4" poster="poster-ba.jpg" controls playsinline preload="metadata"></video>
+      <p class="note">Tap to play · sound on</p>
+    </figure>
+    <figure>
+      <figcaption>Final Edit</figcaption>
+      <video src="after.mp4" poster="poster-after.jpg" controls playsinline preload="metadata"></video>
+      <p class="note">Full-screen version</p>
+    </figure>
+  </div>
+
+  <footer>
+    Edited by <b>Yassine Abboud</b><br>
+    Videographer · Photographer · Video Editor<br>
+    Built with Claude Code × Remotion<br>
+    Original footage © Takween Aldar Real Estate, used for demonstration only<br>
+    <a href="../">View portfolio</a>
+  </footer>
+</body>
+</html>
